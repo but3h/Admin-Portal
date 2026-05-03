@@ -1,0 +1,109 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Role-based access check
+    function isAdmin() {
+      return isSignedIn() && isEmailVerified() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        // Master Admin fallback for initial setup
+        request.auth.token.email == "butchh246@gmail.com"
+      );
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Product Validation ---
+    function isValidProduct(data) {
+      return data.keys().hasAll(['name', 'originalPrice', 'discountPrice', 'stock', 'category', 'createdAt'])
+        && data.keys().size() <= 10 // name, prices(2), stock, cat, createdAt, description, imageUrl, modelsStock, updatedAt
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.originalPrice is number && data.originalPrice >= 0
+        && data.discountPrice is number && data.discountPrice >= 0
+        && data.stock is number && data.stock >= 0
+        && data.category is string && data.category.size() <= 100
+        && (data.get('description', '') is string && data.get('description', '').size() <= 5000)
+        && (data.get('imageUrl', '') is string && data.get('imageUrl', '').size() <= 2000000)
+        && (data.get('modelsStock', null) == null || data.modelsStock is map)
+        // Immutability check for createdAt must be done at call site or specialized helper
+        && (data.createdAt == request.time || data.get('updatedAt', null) == request.time);
+    }
+
+    // --- Order Validation ---
+    function isValidOrder(data) {
+      return data.keys().hasAll(['orderId', 'customerName', 'phone', 'address', 'items', 'totalAmount', 'status', 'createdAt'])
+        && data.keys().size() <= 9 // 8 + notes
+        && data.orderId is string && data.orderId.size() <= 50
+        && data.customerName is string && data.customerName.size() > 0 && data.customerName.size() <= 200
+        && data.phone is string && data.phone.size() <= 20
+        && data.address is string && data.address.size() <= 2000
+        && data.items is list && data.items.size() > 0 && data.items.size() <= 100
+        && data.totalAmount is number && data.totalAmount >= 0
+        && data.status in ['pending', 'completed', 'cancelled']
+        && (data.get('notes', '') is string && data.get('notes', '').size() <= 3000)
+        && data.createdAt == request.time;
+    }
+
+    // --- Collections ---
+
+    // Admins Collection
+    match /admins/{adminId} {
+      allow read: if isAdmin();
+      allow write: if isSignedIn() && isEmailVerified() && request.auth.token.email == "butchh246@gmail.com";
+    }
+
+    // Products Collection
+    match /products/{productId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming());
+      allow update: if isAdmin() && isValidId(productId) && (
+        // Full update (ensuring createdAt is immutable)
+        (isValidProduct(incoming()) && incoming().createdAt == existing().createdAt) ||
+        // Stock only update (partial)
+        (incoming().diff(existing()).affectedKeys().hasAny(['stock', 'modelsStock']) && 
+         incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'modelsStock']) &&
+         incoming().stock is number && incoming().stock >= 0)
+      );
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // Orders Collection
+    match /orders/{orderId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && isValidId(orderId) && isValidOrder(incoming());
+      allow update: if isAdmin() && isValidId(orderId) && (
+        // Action: Change Status
+        (incoming().diff(existing()).affectedKeys().hasOnly(['status']) &&
+         incoming().status in ['pending', 'completed', 'cancelled'] &&
+         existing().status != 'cancelled') ||
+        // Full edit
+        (isValidOrder(incoming()) && incoming().createdAt == existing().createdAt)
+      );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+  }
+}

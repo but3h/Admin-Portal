@@ -1,0 +1,6 @@
+{
+  "name": "Admin Portal test",
+  "description": "A 2-page admin dashboard for managing customer orders and store inventory with real-time updates.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
