@@ -25,7 +25,7 @@ service cloud.firestore {
       return isSignedIn() && isEmailVerified() && (
         exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
         // Master Admin fallback for initial setup
-        request.auth.token.email == "butchh246@gmail.com"
+        request.auth.token.email in ["butchh246@gmail.com", "toyo8269@gmail.com", "thaesuhtwe2008@gmail.com"]
       );
     }
 
@@ -73,7 +73,7 @@ service cloud.firestore {
     // Admins Collection
     match /admins/{adminId} {
       allow read: if isAdmin();
-      allow write: if isSignedIn() && isEmailVerified() && request.auth.token.email == "butchh246@gmail.com";
+      allow write: if isSignedIn() && isEmailVerified() && request.auth.token.email in ["butchh246@gmail.com", "toyo8269@gmail.com", "thaesuhtwe2008@gmail.com"];
     }
 
     // Products Collection

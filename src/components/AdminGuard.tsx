@@ -5,7 +5,7 @@ import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { LogIn, Store, AlertCircle, LogOut } from 'lucide-react';
 import { motion } from 'motion/react';
 
-const ADMIN_EMAIL = "butchh246@gmail.com";
+const ADMIN_EMAILS = ["butchh246@gmail.com", "toyo8269@gmail.com", "thaesuhtwe2008@gmail.com"];
 
 export function AdminGuard({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -13,7 +13,7 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     return onAuthStateChanged(auth, async (u) => {
-      if (u && u.email === ADMIN_EMAIL && u.emailVerified) {
+      if (u && ADMIN_EMAILS.includes(u.email || '') && u.emailVerified) {
         // Ensure admin document exists in Firestore for security rules
         try {
           const adminRef = doc(db, 'admins', u.uid);
@@ -82,7 +82,7 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (user.email !== ADMIN_EMAIL) {
+  if (!ADMIN_EMAILS.includes(user.email || '')) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-slate-50 px-4">
         <motion.div 

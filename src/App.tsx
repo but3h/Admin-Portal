@@ -8,6 +8,7 @@ import { AdminGuard } from './components/AdminGuard';
 import { Layout } from './components/Layout';
 import { Orders } from './pages/Orders';
 import { Inventory } from './pages/Inventory';
+import { Admins } from './pages/Admins';
 
 export default function App() {
   return (
@@ -17,6 +18,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Orders />} />
             <Route path="/inventory" element={<Inventory />} />
+            <Route path="/admins" element={<Admins />} />
           </Routes>
         </Layout>
       </AdminGuard>

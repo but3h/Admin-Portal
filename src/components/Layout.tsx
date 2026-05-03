@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ShoppingBag, Package, LogOut, Store } from 'lucide-react';
+import { ShoppingBag, Package, LogOut, Store, Users } from 'lucide-react';
 import { auth } from '../lib/firebase';
 import { signOut } from 'firebase/auth';
 import { cn } from '../lib/utils';
@@ -12,6 +12,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const navItems = [
     { name: 'Orders', path: '/', icon: ShoppingBag },
     { name: 'Inventory', path: '/inventory', icon: Package },
+    { name: 'Staff', path: '/admins', icon: Users },
   ];
 
   return (
