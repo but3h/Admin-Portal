@@ -8,7 +8,8 @@ import { format } from 'date-fns';
 interface AdminSession {
   id: string;
   email: string;
-  lastLogin?: any; // If we had login tracking, but let's just show who is in DB
+  displayName?: string;
+  lastSeen?: any;
 }
 
 // Hardcoded authorized list from AdminGuard
@@ -100,15 +101,18 @@ export function Admins() {
                         {admin.email[0].toUpperCase()}
                       </div>
                       <div className="min-w-0">
-                        <div className="text-xs font-bold text-white truncate">{admin.email}</div>
-                        <div className="flex items-center gap-1 text-[9px] text-slate-400 mt-0.5">
-                          <Clock size={10} />
-                          <span>Last seen: Today</span>
+                        <div className="text-xs font-bold text-white truncate group-hover:text-indigo-300 transition-colors">{admin.displayName || admin.email}</div>
+                        <div className="flex items-center gap-2 text-[9px] text-slate-400 mt-0.5 font-medium">
+                          <div className="flex items-center gap-1">
+                            <Clock size={10} className="text-indigo-400" />
+                            <span>{admin.lastSeen?.toDate ? format(admin.lastSeen.toDate(), 'h:mm a, MMM d') : 'Active now'}</span>
+                          </div>
+                          {!admin.displayName && <span>• {admin.email}</span>}
                         </div>
                       </div>
                     </div>
-                    <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-                      <span className="bg-white/10 text-[9px] px-2 py-1 rounded-full font-bold uppercase tracking-tighter">UID: {admin.id.slice(0, 6)}...</span>
+                    <div className="opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                      <span className="bg-white/10 text-[9px] px-2 py-1 rounded-full font-bold uppercase tracking-tighter">UID: {admin.id.slice(0, 8)}</span>
                     </div>
                   </div>
                 ))}

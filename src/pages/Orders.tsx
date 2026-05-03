@@ -75,16 +75,20 @@ export function Orders() {
       const docs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
       setOrders(docs);
       setLoading(false);
+      setError(null);
     }, (error) => {
-      handleFirestoreError(error, OperationType.GET, 'orders');
+      console.error("Orders listener error:", error);
+      setError("Failed to load orders. Check your connection.");
     });
 
     // Products real-time sync for cart validation and stock display
     const qProducts = query(collection(db, 'products'));
     const unsubscribeProducts = onSnapshot(qProducts, (snapshot) => {
       setProducts(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product)));
+      setError(null);
     }, (error) => {
-      handleFirestoreError(error, OperationType.GET, 'products');
+      console.error("Products listener error:", error);
+      setError("Failed to load catalog. Check your connection.");
     });
 
     return () => {
@@ -323,11 +327,11 @@ export function Orders() {
                 </button>
               </div>
               
-              <div className="flex-1 overflow-y-auto flex flex-col md:flex-row bg-slate-50">
+              <div className="flex-1 overflow-hidden flex flex-col md:flex-row bg-slate-50">
                 {/* Product Selection */}
-                <div className="flex-1 p-4 md:p-6 overflow-y-auto bg-white flex flex-col gap-4">
+                <div className="flex-1 p-4 md:p-6 overflow-y-auto bg-white flex flex-col gap-4 min-h-0">
                   {error && (
-                    <div className="p-4 bg-red-50 border border-red-100 rounded-xl flex items-start gap-3 text-red-600 text-xs text-xs">
+                    <div className="p-4 bg-red-50 border border-red-100 rounded-xl flex items-start gap-3 text-red-600 text-xs shadow-sm">
                       <AlertCircle size={16} className="shrink-0 mt-0.5" />
                       <p>{error}</p>
                     </div>
@@ -335,13 +339,14 @@ export function Orders() {
                   
                   <div className="flex items-center justify-between">
                     <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Catalog</h3>
-                    <div className="flex gap-1 bg-slate-100 p-1 rounded-lg">
+                    <div className="flex gap-1 bg-slate-100 p-1 rounded-lg shrink-0">
                       {['All', 'Ph Cover', 'Keychains'].map(cat => (
                         <button
                           key={cat}
+                          type="button"
                           onClick={() => setSelectedCategory(cat)}
                           className={cn(
-                            "px-2.5 py-1 text-[9px] font-bold rounded-md transition-all uppercase tracking-tight",
+                            "px-2.5 py-1 text-[9px] font-bold rounded-md transition-all uppercase tracking-tight whitespace-nowrap",
                             selectedCategory === cat 
                               ? "bg-white text-slate-900 shadow-sm" 
                               : "text-slate-500 hover:text-slate-700"
@@ -353,18 +358,26 @@ export function Orders() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                    {products
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pb-6">
+                    {loading ? (
+                      <div className="col-span-full py-10 text-center text-slate-400 text-xs italic animate-pulse">Syncing catalog...</div>
+                    ) : products.filter(p => selectedCategory === 'All' || p.category === selectedCategory).length === 0 ? (
+                      <div className="col-span-full py-10 text-center flex flex-col items-center gap-3 border border-dashed border-slate-200 rounded-2xl bg-slate-50">
+                        <Package size={24} className="text-slate-300" />
+                        <p className="text-slate-400 font-bold text-[10px] uppercase tracking-widest">No products in this category</p>
+                      </div>
+                    ) : products
                       .filter(p => selectedCategory === 'All' || p.category === selectedCategory)
                       .map(product => (
                       <button
                         key={product.id}
-                        disabled={product.stock <= 0 || (cart.find(i => i.productId === product.id)?.quantity ?? 0) >= product.stock}
+                        type="button"
+                        disabled={product.stock <= 0}
                         onClick={() => addToCart(product)}
                         className={cn(
                           "p-3 rounded-xl border text-left transition-all active:scale-95 flex items-center gap-3",
-                          (product.stock > 0 && (cart.find(i => i.productId === product.id)?.quantity ?? 0) < product.stock)
-                            ? "border-slate-200 bg-white shadow-sm" 
+                          product.stock > 0
+                            ? "border-slate-200 bg-white shadow-sm hover:border-slate-400" 
                             : "border-slate-100 bg-slate-50 opacity-50 cursor-not-allowed"
                         )}
                       >
@@ -393,8 +406,8 @@ export function Orders() {
                 </div>
 
                 {/* Cart Summary */}
-                <div className="w-full md:w-80 bg-slate-50 flex flex-col border-t md:border-t-0 md:border-l border-slate-200">
-                  <div className="flex-1 overflow-y-auto p-4 md:p-6">
+                <div className="w-full md:w-80 bg-slate-50 flex flex-col border-t md:border-t-0 md:border-l border-slate-200 max-h-[60vh] md:max-h-none">
+                  <div className="flex-1 overflow-y-auto p-4 md:p-6 min-h-0">
                       <div className="flex items-center justify-between mb-4">
                         <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Order Details</h3>
                         <div className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-1 rounded-md flex items-center gap-1.5">

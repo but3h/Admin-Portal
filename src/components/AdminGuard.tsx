@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { auth, db } from '../lib/firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged, User, signOut } from 'firebase/auth';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { LogIn, Store, AlertCircle, LogOut } from 'lucide-react';
 import { motion } from 'motion/react';
 
@@ -13,13 +13,23 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     return onAuthStateChanged(auth, async (u) => {
-      if (u && ADMIN_EMAILS.includes(u.email || '') && u.emailVerified) {
-        // Ensure admin document exists in Firestore for security rules
+      if (u && ADMIN_EMAILS.includes(u.email || '')) {
+        // Ensure admin document exists in Firestore for security rules and session tracking
         try {
           const adminRef = doc(db, 'admins', u.uid);
           const adminSnap = await getDoc(adminRef);
           if (!adminSnap.exists()) {
-            await setDoc(adminRef, { email: u.email });
+            await setDoc(adminRef, { 
+              email: u.email,
+              lastSeen: serverTimestamp(),
+              displayName: u.displayName || u.email?.split('@')[0] || 'Admin'
+            });
+          } else {
+            // Update last seen
+            await updateDoc(adminRef, { 
+              lastSeen: serverTimestamp(),
+              displayName: u.displayName || u.email?.split('@')[0] || 'Admin'
+            });
           }
         } catch (error) {
           console.error("Failed to sync admin record", error);

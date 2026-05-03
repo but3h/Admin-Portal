@@ -154,9 +154,12 @@ export function Inventory() {
 
       if (editingProduct.category === 'Ph Cover' && editingProduct.modelsStock) {
         finalModelsStock = {};
+        // Use IPHONE_MODELS to ensure we iterate through all possible models 
+        // and keep the data structure consistent
         Object.entries(editingProduct.modelsStock).forEach(([color, models]) => {
           finalModelsStock![color] = {};
-          Object.entries(models).forEach(([model, val]) => {
+          IPHONE_MODELS.forEach(model => {
+            const val = models[model];
             const qty = Math.max(0, parseInt(val as any) || 0);
             finalModelsStock![color][model] = qty;
             totalStock += qty;
@@ -405,7 +408,31 @@ export function Inventory() {
 
                         {activeColorTab ? (
                           <div className="p-4 bg-white rounded-xl border border-slate-200">
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">Stock for {activeColorTab}</p>
+                            <div className="flex items-center justify-between mb-3">
+                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Stock for {activeColorTab}</p>
+                              <div className="flex gap-2">
+                                {[5, 10, 20].map(val => (
+                                  <button
+                                    key={val}
+                                    type="button"
+                                    onClick={() => {
+                                      const updatedStock = { ...(newProduct.modelsStock[activeColorTab] || {}) };
+                                      IPHONE_MODELS.forEach(m => updatedStock[m] = val as any);
+                                      setNewProduct({
+                                        ...newProduct,
+                                        modelsStock: {
+                                          ...newProduct.modelsStock,
+                                          [activeColorTab]: updatedStock
+                                        }
+                                      });
+                                    }}
+                                    className="text-[9px] font-bold px-1.5 py-0.5 bg-slate-100 hover:bg-slate-200 text-slate-500 rounded transition-colors"
+                                  >
+                                    All {val}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                               {IPHONE_MODELS.map(model => (
                                 <div key={model} className="space-y-1">
@@ -644,7 +671,31 @@ export function Inventory() {
 
                         {activeColorTab && editingProduct.modelsStock ? (
                           <div className="p-4 bg-white rounded-xl border border-slate-200">
-                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">Stock for {activeColorTab}</p>
+                            <div className="flex items-center justify-between mb-3">
+                              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Stock for {activeColorTab}</p>
+                              <div className="flex gap-2">
+                                {[5, 10, 20].map(val => (
+                                  <button
+                                    key={val}
+                                    type="button"
+                                    onClick={() => {
+                                      const updatedStock = { ...(editingProduct.modelsStock![activeColorTab] || {}) };
+                                      IPHONE_MODELS.forEach(m => updatedStock[m] = val as any);
+                                      setEditingProduct({
+                                        ...editingProduct,
+                                        modelsStock: {
+                                          ...editingProduct.modelsStock!,
+                                          [activeColorTab]: updatedStock
+                                        }
+                                      });
+                                    }}
+                                    className="text-[9px] font-bold px-1.5 py-0.5 bg-slate-100 hover:bg-slate-200 text-slate-500 rounded transition-colors"
+                                  >
+                                    All {val}
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                               {IPHONE_MODELS.map(model => (
                                 <div key={model} className="space-y-1">
