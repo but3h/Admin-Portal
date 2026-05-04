@@ -177,7 +177,8 @@ export function Inventory() {
         modelsStock: finalModelsStock,
         category: editingProduct.category || 'Ph Cover',
         description: editingProduct.description || '',
-        imageUrl: editingProduct.imageUrl || ''
+        imageUrl: editingProduct.imageUrl || '',
+        updatedAt: serverTimestamp()
       };
 
       await updateDoc(productRef, updateData);

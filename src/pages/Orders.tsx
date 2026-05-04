@@ -139,11 +139,13 @@ export function Orders() {
           if (item.model && item.color) {
             await updateDoc(productRef, {
               stock: increment(-item.quantity),
-              [`modelsStock.${item.color}.${item.model}`]: increment(-item.quantity)
+              [`modelsStock.${item.color}.${item.model}`]: increment(-item.quantity),
+              updatedAt: serverTimestamp()
             });
           } else {
             await updateDoc(productRef, {
-              stock: increment(-item.quantity)
+              stock: increment(-item.quantity),
+              updatedAt: serverTimestamp()
             });
           }
         } catch (err: any) {
@@ -176,11 +178,13 @@ export function Orders() {
             if (item.model && item.color) {
               await updateDoc(productRef, {
                 stock: increment(item.quantity),
-                [`modelsStock.${item.color}.${item.model}`]: increment(item.quantity)
+                [`modelsStock.${item.color}.${item.model}`]: increment(item.quantity),
+                updatedAt: serverTimestamp()
               });
             } else {
               await updateDoc(productRef, {
-                stock: increment(item.quantity)
+                stock: increment(item.quantity),
+                updatedAt: serverTimestamp()
               });
             }
           } catch (err: any) {
@@ -318,7 +322,7 @@ export function Orders() {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col"
+              className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col"
             >
               <div className="p-6 border-b border-slate-100 flex items-center justify-between">
                 <h2 className="text-xl font-bold text-slate-900">Create New Order</h2>
@@ -358,7 +362,7 @@ export function Orders() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 pb-6">
+                  <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3 pb-6">
                     {loading ? (
                       <div className="col-span-full py-10 text-center text-slate-400 text-xs italic animate-pulse">Syncing catalog...</div>
                     ) : products.filter(p => selectedCategory === 'All' || p.category === selectedCategory).length === 0 ? (
@@ -375,22 +379,22 @@ export function Orders() {
                         disabled={product.stock <= 0}
                         onClick={() => addToCart(product)}
                         className={cn(
-                          "p-4 rounded-3xl border text-left transition-all active:scale-95 flex flex-col gap-3 group relative overflow-hidden",
+                          "p-2.5 sm:p-4 rounded-2xl sm:rounded-3xl border text-left transition-all active:scale-95 flex flex-col gap-2 sm:gap-3 group relative overflow-hidden",
                           product.stock > 0
                             ? "border-slate-200 bg-white hover:border-slate-900 shadow-sm" 
                             : "border-slate-100 bg-slate-50 opacity-50 cursor-not-allowed"
                         )}
                       >
                         <div className="flex items-center justify-between">
-                          <div className="w-10 h-10 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 overflow-hidden border border-slate-100 transition-transform group-hover:scale-110">
+                          <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 overflow-hidden border border-slate-100 transition-transform group-hover:scale-110">
                             {product.imageUrl ? (
                               <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover" />
                             ) : (
-                              <Package size={18} />
+                              <Package size={14} className="sm:w-[18px] sm:h-[18px]" />
                             )}
                           </div>
                           <div className={cn(
-                            "text-[10px] px-1.5 py-0.5 rounded-md font-bold uppercase tracking-tight",
+                            "text-[8px] sm:text-[10px] px-1 sm:px-1.5 py-0.5 rounded-md font-bold uppercase tracking-tight",
                             product.stock > 5 ? "bg-green-50 text-green-600" : product.stock > 0 ? "bg-amber-50 text-amber-600" : "bg-red-50 text-red-600"
                           )}>
                              {product.stock > 0 ? `${product.stock} left` : 'Out'}
@@ -398,8 +402,8 @@ export function Orders() {
                         </div>
                         
                         <div className="space-y-0.5">
-                          <div className="text-xs font-bold text-slate-900 truncate">{product.name}</div>
-                          <div className="text-[10px] font-black text-slate-400 uppercase tracking-tight">{formatCurrency(product.discountPrice)}</div>
+                          <div className="text-[10px] sm:text-xs font-bold text-slate-900 truncate">{product.name}</div>
+                          <div className="text-[9px] sm:text-[10px] font-black text-slate-400 uppercase tracking-tight">{formatCurrency(product.discountPrice || 0)}</div>
                         </div>
 
                         {cart.find(i => i.productId === product.id) && (
@@ -413,7 +417,7 @@ export function Orders() {
                 </div>
 
                 {/* Cart Summary */}
-                <div className="w-full md:w-96 bg-slate-50 flex flex-col border-t md:border-t-0 md:border-l border-slate-200 h-[45vh] md:h-auto shrink-0">
+                <div className="w-full md:w-96 bg-slate-50 flex flex-col border-t md:border-t-0 md:border-l border-slate-200 h-[40vh] md:h-auto shrink-0">
                   <div className="flex-1 overflow-y-auto p-4 md:p-6 min-h-0">
                       <div className="flex items-center justify-between mb-4">
                         <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider">Order Details</h3>

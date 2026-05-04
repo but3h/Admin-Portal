@@ -72,7 +72,7 @@ service cloud.firestore {
 
     // Admins Collection
     match /admins/{adminId} {
-      allow read: if isAdmin();
+      allow read: if isSignedIn() && (request.auth.uid == adminId || isAdmin());
       allow write: if isSignedIn() && isEmailVerified() && request.auth.token.email in ["butchh246@gmail.com", "toyo8269@gmail.com", "thaesuhtwe2008@gmail.com"];
     }
 
@@ -83,10 +83,11 @@ service cloud.firestore {
       allow update: if isAdmin() && isValidId(productId) && (
         // Full update (ensuring createdAt is immutable)
         (isValidProduct(incoming()) && incoming().createdAt == existing().createdAt) ||
-        // Stock only update (partial)
-        (incoming().diff(existing()).affectedKeys().hasAny(['stock', 'modelsStock']) && 
-         incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'modelsStock']) &&
-         incoming().stock is number && incoming().stock >= 0)
+        // Partial update (Stock and/or modelsStock)
+        (incoming().diff(existing()).affectedKeys().hasAny(['stock', 'modelsStock', 'updatedAt']) && 
+         incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'modelsStock', 'updatedAt']) &&
+         (incoming().get('stock', existing().stock) is number) && 
+         (incoming().get('stock', existing().stock) >= 0))
       );
       allow delete: if isAdmin() && isValidId(productId);
     }
