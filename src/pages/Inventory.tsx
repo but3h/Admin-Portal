@@ -67,8 +67,8 @@ export function Inventory() {
     const stock = isNaN(initialQty) ? 0 : initialQty;
 
     try {
-      if (newProduct.imageUrl && newProduct.imageUrl.length > 900000) {
-        throw new Error("Photo is too large. Please use a smaller image (under 500KB recommended).");
+      if (newProduct.imageUrl && newProduct.imageUrl.length > 1300000) {
+        throw new Error("Photo is too large. Please use a smaller image (under 800KB recommended).");
       }
 
       let totalStock = 0;
@@ -124,8 +124,8 @@ export function Inventory() {
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>, type: 'new' | 'edit') => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 700000) {
-        setError("Image size exceeds limit. Please use a file under 700KB.");
+      if (file.size > 800000) {
+        setError("Image size exceeds limit. Please use a file under 800KB.");
         return;
       }
       const reader = new FileReader();
@@ -147,6 +147,10 @@ export function Inventory() {
     setError(null);
 
     try {
+      if (editingProduct.imageUrl && editingProduct.imageUrl.length > 1300000) {
+        throw new Error("Photo is too large. Please use a smaller image (under 800KB recommended).");
+      }
+
       const productRef = doc(db, 'products', editingProduct.id);
       
       let totalStock = 0;
@@ -286,7 +290,7 @@ export function Inventory() {
                         ) : (
                           <div className="flex flex-col items-center gap-2 py-4">
                             <Plus size={24} className="text-slate-400" />
-                            <span className="text-xs text-slate-500 font-medium text-center">Select photo<br/>(Max 500KB)</span>
+                            <span className="text-xs text-slate-500 font-medium text-center">Select photo<br/>(Max 800KB)</span>
                           </div>
                         )}
                         <input 
@@ -547,7 +551,7 @@ export function Inventory() {
                         ) : (
                           <div className="flex flex-col items-center gap-2 py-4">
                             <Plus size={24} className="text-slate-400" />
-                            <span className="text-xs text-slate-500 font-medium text-center">Change photo<br/>(Max 500KB)</span>
+                            <span className="text-xs text-slate-500 font-medium text-center">Change photo<br/>(Max 800KB)</span>
                           </div>
                         )}
                         <input 
