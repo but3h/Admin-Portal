@@ -809,7 +809,7 @@ export function Inventory() {
       ) : filteredProducts.length === 0 ? (
         <div className="text-center py-20 text-slate-400 font-medium">No products found.</div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pb-12">
+        <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-4 pb-12">
           {filteredProducts.map((product) => (
             <motion.div
               layout
@@ -845,20 +845,20 @@ export function Inventory() {
                 </div>
               </div>
 
-              <div className="p-4 flex-1 flex flex-col">
-                <h3 className="font-bold text-slate-900 line-clamp-1 mb-1">{product.name}</h3>
-                <div className="flex items-baseline gap-2 mb-4">
-                  <span className="text-lg font-black text-slate-900 font-mono tracking-tighter">{formatCurrency(product.discountPrice)}</span>
+              <div className="p-2.5 sm:p-4 flex-1 flex flex-col">
+                <h3 className="font-bold text-slate-900 line-clamp-1 mb-0.5 sm:mb-1 text-xs sm:text-base">{product.name}</h3>
+                <div className="flex flex-wrap items-baseline gap-1 sm:gap-2 mb-2 sm:mb-4">
+                  <span className="text-sm sm:text-lg font-black text-slate-900 font-mono tracking-tighter">{formatCurrency(product.discountPrice)}</span>
                   {product.discountPrice < product.originalPrice && (
-                    <span className="text-xs text-slate-400 line-through decoration-red-500/30 font-mono">{formatCurrency(product.originalPrice)}</span>
+                    <span className="text-[10px] sm:text-xs text-slate-400 line-through decoration-red-500/30 font-mono">{formatCurrency(product.originalPrice)}</span>
                   )}
                 </div>
 
-                <div className="mt-auto pt-4 border-t border-slate-50">
+                <div className="mt-auto pt-2 sm:pt-4 border-t border-slate-50">
                   <div className="flex flex-col">
-                    <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">In Stock</span>
+                    <span className="text-[8px] sm:text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-0.5 sm:mb-1">In Stock</span>
                     <span className={cn(
-                      "text-xl font-black tabular-nums",
+                      "text-base sm:text-xl font-black tabular-nums",
                       product.stock > 10 ? "text-slate-900" : product.stock > 0 ? "text-amber-500" : "text-red-500"
                     )}>
                       {product.stock}
@@ -867,17 +867,17 @@ export function Inventory() {
                 </div>
 
                 {/* Mobile Controls */}
-                <div className="md:hidden grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-slate-50">
+                <div className="md:hidden grid grid-cols-2 gap-1.5 mt-2 sm:mt-4 pt-2 sm:pt-4 border-t border-slate-50">
                   <button onClick={() => {
                     setEditingProduct(product);
                     const colors = Object.keys(product.modelsStock || {});
                     setActiveColorTab(colors[0] || null);
-                  }} className="flex items-center justify-center gap-2 py-2.5 bg-slate-50 text-slate-600 rounded-xl text-xs font-bold">
-                    <Edit2 size={14} />
+                  }} className="flex items-center justify-center gap-1 py-2 bg-slate-50 text-slate-600 rounded-lg text-[10px] font-bold">
+                    <Edit2 size={12} />
                     Edit
                   </button>
-                  <button onClick={() => setDeletingId(product.id)} className="flex items-center justify-center gap-2 py-2.5 bg-red-50 text-red-500 rounded-xl text-xs font-bold">
-                    <Trash2 size={14} />
+                  <button onClick={() => setDeletingId(product.id)} className="flex items-center justify-center gap-1 py-2 bg-red-50 text-red-500 rounded-lg text-[10px] font-bold">
+                    <Trash2 size={12} />
                     Delete
                   </button>
                 </div>
