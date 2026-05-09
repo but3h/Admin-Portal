@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { collection, query, orderBy, onSnapshot, addDoc, updateDoc, doc, serverTimestamp, increment, deleteDoc } from 'firebase/firestore';
-import { Plus, Search, ShoppingBag, CheckCircle2, Clock, XCircle, ChevronRight, User, ShoppingCart, Trash2, X, Package, AlertCircle, Copy, Check } from 'lucide-react';
+import { Plus, Search, ShoppingBag, CheckCircle2, Clock, XCircle, ChevronRight, User, ShoppingCart, Trash2, X, Package, AlertCircle, Copy, Check, Calendar } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { formatCurrency, cn } from '../lib/utils';
 import { format } from 'date-fns';
@@ -10,6 +10,8 @@ import { IPHONE_MODELS } from '../constants';
 interface Product {
   id: string;
   name: string;
+  originalPrice: number;
+  costPrice: number;
   discountPrice: number;
   stock: number;
   modelsStock?: { [color: string]: { [model: string]: number } };
@@ -24,6 +26,7 @@ interface OrderItem {
   model?: string;
   quantity: number;
   priceAtOrder: number;
+  costAtOrder: number;
 }
 
 interface Order {
@@ -44,6 +47,7 @@ export function Orders() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [filterDate, setFilterDate] = useState('');
   const [showAddForm, setShowAddForm] = useState(false);
   
   const [error, setError] = useState<string | null>(null);
@@ -239,7 +243,8 @@ export function Orders() {
         color: color,
         model: model,
         quantity: 1, 
-        priceAtOrder: product.discountPrice 
+        priceAtOrder: product.discountPrice,
+        costAtOrder: (product as any).costPrice || 0
       }]);
     }
     setModelPickerProduct(null);
@@ -271,10 +276,12 @@ export function Orders() {
     setCart(cart.filter(item => item.productId !== productId));
   };
 
-  const filteredOrders = orders.filter(o => 
-    o.orderId.toLowerCase().includes(search.toLowerCase()) ||
-    o.customerName.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredOrders = orders.filter(o => {
+    const matchesSearch = o.orderId.toLowerCase().includes(search.toLowerCase()) ||
+                         o.customerName.toLowerCase().includes(search.toLowerCase());
+    const matchesDate = !filterDate || (o.createdAt?.toDate && format(o.createdAt.toDate(), 'yyyy-MM-dd') === filterDate);
+    return matchesSearch && matchesDate;
+  });
 
   const getStatusIcon = (status: Order['status']) => {
     switch (status) {
@@ -301,16 +308,40 @@ export function Orders() {
           </button>
         </div>
 
-        {/* Search Bar */}
-        <div className="relative group">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-slate-900 transition-colors" size={18} />
-          <input
-            type="text"
-            placeholder="Search orders..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-white border border-slate-200 rounded-xl py-3 pl-11 pr-4 focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-900 transition-all text-sm"
-          />
+        <div className="flex flex-col md:flex-row gap-3">
+          <div className="relative group flex-1">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-slate-900 transition-colors" size={18} />
+            <input
+              type="text"
+              placeholder="Search orders..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full bg-white border border-slate-200 rounded-xl py-3 pl-11 pr-4 focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-900 transition-all text-sm"
+            />
+          </div>
+          <div className="relative group min-w-[180px]">
+             <Calendar className={cn(
+               "absolute left-4 top-1/2 -translate-y-1/2 transition-colors",
+               filterDate ? "text-slate-900" : "text-slate-400"
+             )} size={18} />
+             <input 
+               type="date"
+               value={filterDate}
+               onChange={(e) => setFilterDate(e.target.value)}
+               className={cn(
+                 "w-full bg-white border border-slate-200 rounded-xl py-3 pl-11 pr-10 focus:outline-none focus:ring-2 focus:ring-slate-900/5 focus:border-slate-900 transition-all text-sm font-medium appearance-none",
+                 filterDate ? "text-slate-900 border-slate-400" : "text-slate-500"
+               )}
+             />
+             {filterDate && (
+               <button 
+                 onClick={() => setFilterDate('')}
+                 className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors"
+               >
+                 <X size={14} />
+               </button>
+             )}
+          </div>
         </div>
       </div>
 
@@ -686,7 +717,7 @@ export function Orders() {
       </AnimatePresence>
 
       {/* Orders List */}
-      <div className="grid grid-cols-1 gap-4">
+      <div className="space-y-10">
         {loading ? (
           <div className="text-center py-20 text-slate-400">Loading orders...</div>
         ) : filteredOrders.length === 0 ? (
@@ -697,99 +728,121 @@ export function Orders() {
              <p className="text-slate-500 font-medium tracking-tight">No orders found.</p>
           </div>
         ) : (
-          filteredOrders.map(order => (
-            <motion.div 
-              layout
-              key={order.id}
-              className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 hover:shadow-lg hover:shadow-slate-100 transition-all border-l-4"
-              style={{ borderLeftColor: order.status === 'completed' ? '#22c55e' : order.status === 'cancelled' ? '#ef4444' : '#f59e0b' }}
-            >
-              <div className="flex flex-col md:flex-row md:items-center gap-6">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-slate-400">#{order.orderId}</span>
-                    <button 
-                      onClick={() => copyToClipboard(order.orderId)}
-                      className="p-1 hover:bg-slate-100 rounded-md text-slate-400 hover:text-slate-600 transition-colors"
-                      title="Copy Order ID"
-                    >
-                      {copiedId === order.orderId ? <Check size={12} className="text-green-500" /> : <Copy size={12} />}
-                    </button>
-                    <div className={cn(
-                      "flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider",
-                      order.status === 'completed' ? "bg-green-50 text-green-700" : 
-                      order.status === 'cancelled' ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-700"
-                    )}>
-                      {getStatusIcon(order.status)}
-                      {order.status}
-                    </div>
-                  </div>
-                  <h3 className="text-lg font-bold text-slate-900">{order.customerName}</h3>
-                  <div className="flex flex-wrap gap-2 mt-1 mb-2">
-                    {order.items.map((item, i) => (
-                      <div key={i} className="flex flex-col bg-slate-50 border border-slate-100 rounded-lg px-2 py-1">
-                        <span className="text-[10px] font-bold text-slate-900 line-clamp-1">{item.name}</span>
-                        {(item.color || item.model) && (
-                          <span className="text-[8px] font-black text-slate-400 uppercase tracking-tighter">
-                            {item.color}{item.color && item.model ? ' / ' : ''}{item.model} x{item.quantity}
-                          </span>
-                        )}
-                        {!item.color && !item.model && <span className="text-[8px] font-black text-slate-400 uppercase tracking-tighter">Qty: {item.quantity}</span>}
+          (() => {
+            const groups = filteredOrders.reduce((acc: { [key: string]: Order[] }, order) => {
+              const dateKey = order.createdAt?.toDate 
+                ? format(order.createdAt.toDate(), 'eeee, MMMM do') 
+                : format(new Date(), 'eeee, MMMM do');
+              if (!acc[dateKey]) acc[dateKey] = [];
+              acc[dateKey].push(order);
+              return acc;
+            }, {});
+
+            return (Object.entries(groups) as [string, Order[]][]).map(([date, dateOrders]) => (
+              <div key={date} className="space-y-4">
+                <div className="flex items-center gap-4">
+                  <div className="h-px flex-1 bg-slate-100" />
+                  <h2 className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] whitespace-nowrap bg-slate-50/50 px-3 py-1 rounded-full border border-slate-100">
+                    {date}
+                  </h2>
+                  <div className="h-px flex-1 bg-slate-100" />
+                </div>
+
+              <div className="grid grid-cols-2 md:grid-cols-1 gap-2.5 md:gap-4">
+                {(dateOrders as Order[]).map(order => (
+                  <motion.div 
+                    layout
+                    key={order.id}
+                    className="bg-white rounded-xl md:rounded-2xl border border-slate-200 p-2.5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-6 hover:shadow-lg hover:shadow-slate-100 transition-all border-l-4 relative group"
+                    style={{ borderLeftColor: order.status === 'completed' ? '#22c55e' : order.status === 'cancelled' ? '#ef4444' : '#f59e0b' }}
+                  >
+                    <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-6 flex-1 min-w-0">
+                      <div className="space-y-1 md:space-y-2 w-full">
+                        <div className="flex flex-wrap items-center gap-1.5 md:gap-2">
+                          <div className="flex items-center gap-1">
+                            <span className="font-mono text-[9px] md:text-xs font-bold text-slate-400">#{order.orderId}</span>
+                            <button 
+                              onClick={() => copyToClipboard(order.orderId)}
+                              className="p-0.5 md:p-1 hover:bg-slate-100 rounded-md text-slate-400 hover:text-slate-600 transition-colors"
+                              title="Copy ID"
+                            >
+                              {copiedId === order.orderId ? <Check size={8} className="text-green-500" /> : <Copy size={8} />}
+                            </button>
+                          </div>
+                          <div className={cn(
+                            "px-1.5 py-0.5 rounded-full text-[7px] md:text-[10px] font-bold uppercase tracking-wider",
+                            order.status === 'completed' ? "bg-green-50 text-green-700" : 
+                            order.status === 'cancelled' ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-700"
+                          )}>
+                            {order.status}
+                          </div>
+                        </div>
+                        
+                        <div className="space-y-0.5">
+                          <h3 className="text-xs md:text-lg font-bold text-slate-900 leading-tight truncate md:whitespace-normal">{order.customerName}</h3>
+                          <div className="flex items-center gap-1 text-[8px] md:text-xs text-slate-400">
+                            <Clock size={10} />
+                            {order.createdAt?.toDate ? format(order.createdAt.toDate(), 'h:mm a') : '...'}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-1 md:gap-2 max-h-[44px] md:max-h-none overflow-hidden">
+                          {order.items.map((item, i) => (
+                            <div key={i} className="bg-slate-50 border border-slate-100 rounded md:rounded-lg px-1 md:px-2 py-0.5 md:py-1">
+                              <span className="text-[8px] md:text-[10px] font-bold text-slate-700 truncate block max-w-[60px] md:max-w-none">{item.name} x{item.quantity}</span>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="hidden md:flex flex-col gap-1">
+                          {order.phone && <div className="text-xs text-slate-500 flex items-center gap-1"><User size={12} /> {order.phone}</div>}
+                          {order.address && <div className="text-xs text-slate-400 italic line-clamp-1">{order.address}</div>}
+                        </div>
                       </div>
-                    ))}
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    {order.phone && <div className="text-xs text-slate-500 flex items-center gap-1"><User size={12} className="shrink-0" /> {order.phone}</div>}
-                    {order.address && <div className="text-xs text-slate-400 line-clamp-1 italic">{order.address}</div>}
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500 pt-2 mt-2 border-t border-slate-50">
-                    <Clock size={12} className="text-slate-400" />
-                    {order.createdAt?.toDate ? format(order.createdAt.toDate(), 'MMM d, h:mm a') : format(new Date(), 'MMM d, h:mm a')}
-                  </div>
-                </div>
-              </div>
+                    </div>
 
-              <div className="flex flex-row md:flex-col items-center md:items-end justify-between gap-4">
-                <div className="text-xl font-black text-slate-900">{formatCurrency(order.totalAmount)}</div>
-                <div className="flex items-center gap-2">
-                  {order.status === 'pending' && (
-                    <>
-                      <button 
-                        onClick={() => updateOrderStatus(order, 'completed')} 
-                        className="flex items-center gap-1.5 px-4 py-2 bg-green-500 text-white text-xs font-bold rounded-xl hover:bg-green-600 transition-all shadow-lg shadow-green-100"
-                      >
-                        <CheckCircle2 size={16} />
-                        Complete Order
-                      </button>
-                      <button 
-                        onClick={() => updateOrderStatus(order, 'cancelled')} 
-                        className="flex items-center gap-1.5 px-4 py-2 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl hover:bg-slate-200 transition-all"
-                      >
-                        <XCircle size={16} />
-                        Cancel
-                      </button>
-                    </>
-                  )}
-                  {(order.status === 'cancelled' || order.status === 'completed') && (
-                    <button 
-                      onClick={() => setDeletingOrderId(order.id)} 
-                      className="p-2.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-xl transition-all"
-                      title="Delete History"
-                    >
-                      <Trash2 size={20} />
-                    </button>
-                  )}
-                </div>
-              </div>
+                    <div className="flex flex-row md:flex-col items-center md:items-end justify-between gap-2 md:gap-4 md:min-w-[150px] pt-2 md:pt-0 border-t md:border-t-0 border-slate-50">
+                      <div className="text-sm md:text-xl font-black text-slate-900">{formatCurrency(order.totalAmount)}</div>
+                      <div className="flex items-center gap-1.5">
+                        {order.status === 'pending' ? (
+                          <>
+                            <button 
+                              onClick={() => updateOrderStatus(order, 'completed')} 
+                              className="bg-green-500 text-white px-2 py-1.5 md:px-4 md:py-2 rounded-lg md:rounded-xl hover:bg-green-600 transition-all flex items-center gap-1.5 text-[9px] md:text-xs font-bold shadow-sm"
+                            >
+                              <CheckCircle2 size={12} className="md:w-4 md:h-4" />
+                              <span className="hidden md:inline">Complete</span>
+                              <span className="md:hidden">Done</span>
+                            </button>
+                            <button 
+                              onClick={() => updateOrderStatus(order, 'cancelled')} 
+                              className="bg-slate-100 text-slate-500 p-1.5 md:p-2 rounded-lg md:rounded-xl hover:bg-slate-200"
+                            >
+                              <XCircle size={14} className="md:w-4 md:h-4" />
+                            </button>
+                          </>
+                        ) : (
+                          <button 
+                            onClick={() => setDeletingOrderId(order.id)} 
+                            className="p-1.5 md:p-2 text-slate-300 hover:text-red-500 transition-all"
+                          >
+                            <Trash2 size={16} className="md:w-5 md:h-5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
 
-              {order.notes && (
-                <div className="w-full mt-4 p-3 bg-slate-50 rounded-xl border border-slate-100 flex items-start gap-3">
-                  <AlertCircle size={14} className="text-slate-400 shrink-0 mt-0.5" />
-                  <p className="text-[11px] text-slate-600 leading-relaxed italic">{order.notes}</p>
-                </div>
-              )}
-            </motion.div>
-          ))
+                    {order.notes && (
+                      <div className="mt-1 md:mt-0 md:absolute md:top-0 md:right-1/2 md:translate-x-1/2 md:-mt-2 bg-amber-50 text-amber-700 px-2 py-0.5 md:px-3 md:py-1 rounded md:rounded-full text-[8px] md:text-[10px] font-bold border border-amber-100 shadow-sm md:opacity-0 md:group-hover:opacity-100 transition-opacity truncate max-w-full">
+                        Notes: {order.notes}
+                      </div>
+                    )}
+                  </motion.div>
+                ))}
+              </div>
+              </div>
+            ));
+          })()
         )}
       </div>
     </div>

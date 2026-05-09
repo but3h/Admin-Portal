@@ -10,6 +10,7 @@ interface Product {
   id: string;
   name: string;
   originalPrice: number;
+  costPrice: number;
   discountPrice: number;
   stock: number;
   modelsStock?: { [color: string]: { [model: string]: number } };
@@ -32,6 +33,7 @@ export function Inventory() {
   const [newProduct, setNewProduct] = useState({
     name: '',
     originalPrice: '',
+    costPrice: '',
     discountPrice: '',
     stock: '',
     imageUrl: '',
@@ -62,6 +64,7 @@ export function Inventory() {
     setError(null);
     
     const originalPrice = parseFloat(newProduct.originalPrice) || 0;
+    const costPrice = parseFloat(newProduct.costPrice) || 0;
     const discountPrice = parseFloat(newProduct.discountPrice) || 0;
     const initialQty = parseInt(newProduct.stock as string);
     const stock = isNaN(initialQty) ? 0 : initialQty;
@@ -91,6 +94,7 @@ export function Inventory() {
       const productData: any = {
         name: newProduct.name,
         originalPrice: originalPrice,
+        costPrice: costPrice,
         stock: totalStock,
         modelsStock: finalModelsStock,
         imageUrl: newProduct.imageUrl || '',
@@ -106,7 +110,7 @@ export function Inventory() {
       }
 
       await addDoc(collection(db, 'products'), productData);
-      setNewProduct({ name: '', originalPrice: '', discountPrice: '', stock: '', imageUrl: '', category: 'Ph Cover', description: '', modelsStock: {} });
+      setNewProduct({ name: '', originalPrice: '', costPrice: '', discountPrice: '', stock: '', imageUrl: '', category: 'Ph Cover', description: '', modelsStock: {} });
       setActiveColorTab(null);
       setNewColorInput('');
       setShowAddForm(false);
@@ -176,6 +180,7 @@ export function Inventory() {
       const updateData: any = {
         name: editingProduct.name,
         originalPrice: Number(editingProduct.originalPrice),
+        costPrice: Number(editingProduct.costPrice) || 0,
         discountPrice: Number(editingProduct.discountPrice) || Number(editingProduct.originalPrice),
         stock: totalStock,
         modelsStock: finalModelsStock,
@@ -307,12 +312,12 @@ export function Inventory() {
                   <div className="md:col-span-1 space-y-4">
                     <div className="space-y-2">
                       <label className="text-sm font-medium text-slate-700">Product Name</label>
-                      <input required value={newProduct.name} onChange={e => setNewProduct({...newProduct, name: e.target.value})} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:outline-none" />
+                      <input required value={newProduct.name || ''} onChange={e => setNewProduct({...newProduct, name: e.target.value})} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:outline-none" />
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-medium text-slate-700">Category</label>
                       <select 
-                        value={newProduct.category} 
+                        value={newProduct.category || 'Ph Cover'} 
                         onChange={e => setNewProduct({...newProduct, category: e.target.value})} 
                         className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:outline-none bg-white"
                       >
@@ -478,17 +483,21 @@ export function Inventory() {
                   )}
 
                   <div className="space-y-2">
+                    <label className="text-sm font-medium text-slate-700">Cost Price (MMK)</label>
+                    <input required type="number" value={newProduct.costPrice || ''} onChange={e => setNewProduct({...newProduct, costPrice: e.target.value})} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:outline-none" placeholder="What you paid" />
+                  </div>
+                  <div className="space-y-2">
                     <label className="text-sm font-medium text-slate-700">Original Price (MMK)</label>
-                    <input required type="number" value={newProduct.originalPrice} onChange={e => setNewProduct({...newProduct, originalPrice: e.target.value})} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:outline-none" />
+                    <input required type="number" value={newProduct.originalPrice || ''} onChange={e => setNewProduct({...newProduct, originalPrice: e.target.value})} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:outline-none" />
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-slate-700">Discount Price (MMK) <span className="text-slate-400 font-normal">(Optional)</span></label>
-                    <input type="number" value={newProduct.discountPrice} onChange={e => setNewProduct({...newProduct, discountPrice: e.target.value})} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:outline-none" placeholder="Leave empty for no discount" />
+                    <input type="number" value={newProduct.discountPrice || ''} onChange={e => setNewProduct({...newProduct, discountPrice: e.target.value})} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:outline-none" placeholder="Leave empty for no discount" />
                   </div>
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-slate-700">Description</label>
-                  <textarea rows={2} value={newProduct.description} onChange={e => setNewProduct({...newProduct, description: e.target.value})} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:outline-none" />
+                  <textarea rows={2} value={newProduct.description || ''} onChange={e => setNewProduct({...newProduct, description: e.target.value})} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:outline-none" />
                 </div>
                 <div className="flex justify-end gap-3 pt-4">
                   <button type="button" disabled={isSubmitting} onClick={() => setShowAddForm(false)} className="px-6 py-2 text-slate-600 font-medium hover:bg-slate-50 rounded-lg transition-colors">Cancel</button>
@@ -568,12 +577,12 @@ export function Inventory() {
                   <div className="md:col-span-1 space-y-4">
                     <div className="space-y-2">
                       <label className="text-sm font-medium text-slate-700">Product Name</label>
-                      <input required value={editingProduct.name} onChange={e => setEditingProduct({...editingProduct, name: e.target.value})} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:outline-none" />
+                      <input required value={editingProduct.name || ''} onChange={e => setEditingProduct({...editingProduct, name: e.target.value})} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:outline-none" />
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-medium text-slate-700">Category</label>
                       <select 
-                        value={editingProduct.category} 
+                        value={editingProduct.category || 'Ph Cover'} 
                         onChange={e => setEditingProduct({...editingProduct, category: e.target.value})} 
                         className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:outline-none bg-white"
                       >
@@ -741,17 +750,21 @@ export function Inventory() {
                   )}
 
                   <div className="space-y-2">
+                    <label className="text-sm font-medium text-slate-700">Cost Price (MMK)</label>
+                    <input required type="number" value={editingProduct.costPrice ?? ''} onChange={e => setEditingProduct({...editingProduct, costPrice: parseFloat(e.target.value) || 0})} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:outline-none" />
+                  </div>
+                  <div className="space-y-2">
                     <label className="text-sm font-medium text-slate-700">Original Price (MMK)</label>
-                    <input required type="number" value={editingProduct.originalPrice} onChange={e => setEditingProduct({...editingProduct, originalPrice: parseFloat(e.target.value) || 0})} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:outline-none" />
+                    <input required type="number" value={editingProduct.originalPrice ?? ''} onChange={e => setEditingProduct({...editingProduct, originalPrice: parseFloat(e.target.value) || 0})} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:outline-none" />
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-slate-700">Discount Price (MMK)</label>
-                    <input type="number" value={editingProduct.discountPrice} onChange={e => setEditingProduct({...editingProduct, discountPrice: parseFloat(e.target.value) || 0})} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:outline-none" />
+                    <input type="number" value={editingProduct.discountPrice ?? ''} onChange={e => setEditingProduct({...editingProduct, discountPrice: parseFloat(e.target.value) || 0})} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:outline-none" />
                   </div>
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-slate-700">Description</label>
-                  <textarea rows={2} value={editingProduct.description} onChange={e => setEditingProduct({...editingProduct, description: e.target.value})} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:outline-none" />
+                  <textarea rows={2} value={editingProduct.description || ''} onChange={e => setEditingProduct({...editingProduct, description: e.target.value})} className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:outline-none" />
                 </div>
                 <div className="flex justify-end gap-3 pt-4">
                   <button type="button" disabled={isSubmitting} onClick={() => setEditingProduct(null)} className="px-6 py-2 text-slate-600 font-medium hover:bg-slate-50 rounded-lg transition-colors">Cancel</button>

@@ -9,6 +9,7 @@ import { Layout } from './components/Layout';
 import { Orders } from './pages/Orders';
 import { Inventory } from './pages/Inventory';
 import { Admins } from './pages/Admins';
+import { Dashboard } from './pages/Dashboard';
 
 export default function App() {
   return (
@@ -16,7 +17,8 @@ export default function App() {
       <AdminGuard>
         <Layout>
           <Routes>
-            <Route path="/" element={<Orders />} />
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/orders" element={<Orders />} />
             <Route path="/inventory" element={<Inventory />} />
             <Route path="/admins" element={<Admins />} />
           </Routes>

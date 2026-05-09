@@ -39,10 +39,11 @@ service cloud.firestore {
 
     // --- Product Validation ---
     function isValidProduct(data) {
-      return data.keys().hasAll(['name', 'originalPrice', 'discountPrice', 'stock', 'category', 'createdAt'])
-        && data.keys().size() <= 10 // name, prices(2), stock, cat, createdAt, description, imageUrl, modelsStock, updatedAt
+      return data.keys().hasAll(['name', 'originalPrice', 'costPrice', 'discountPrice', 'stock', 'category', 'createdAt'])
+        && data.keys().size() <= 11 // name, prices(3), stock, cat, createdAt, description, imageUrl, modelsStock, updatedAt
         && data.name is string && data.name.size() > 0 && data.name.size() <= 200
         && data.originalPrice is number && data.originalPrice >= 0
+        && data.costPrice is number && data.costPrice >= 0
         && data.discountPrice is number && data.discountPrice >= 0
         && data.stock is number && data.stock >= 0
         && data.category is string && data.category.size() <= 100
